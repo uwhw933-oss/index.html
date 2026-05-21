@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>픽셀 고양이 콘서트 가기</title>
+<style>
+body{margin:0;padding:0;overflow:hidden;background:#222;display:flex;justify-content:center;align-items:center;height:100vh}
+#game-screen{position:relative;width:1024px;height:768px;background:url('home.png') center/contain no-repeat;box-shadow:0 0 50px rgba(0,0,0,.6);image-rendering:pixelated;overflow:hidden;transition:background-image .5s ease-in-out}
+#game-screen.step3-concert{background-size:cover;background-position:center top}
+#cat{position:absolute;width:150px;height:150px;background:url('정면.png') center/contain no-repeat;image-rendering:pixelated;z-index:10}
+#cat.step3-small{width:110px;height:110px}
+#cat.jumping{animation:catJump .58s cubic-bezier(.2,1.35,.35,1)}
+@keyframes catJump{0%{transform:translateY(0) scale(1,1)}18%{transform:translateY(0) scale(1.12,.86)}48%{transform:translateY(-66px) scale(.92,1.1)}75%{transform:translateY(-18px) scale(1.04,.96)}100%{transform:translateY(0) scale(1,1)}}
+#bus{position:absolute;width:320px;height:200px;background:url('버스.png') center/contain no-repeat;image-rendering:pixelated;top:420px;left:1024px;z-index:15;transition:left .1s linear;display:none}
+#npc-gray-cat{display:none;position:absolute;width:130px;height:130px;background:url('회색고양이.png') center/contain no-repeat;image-rendering:pixelated;top:360px;left:447px;z-index:8}
+#guide-arrow{position:absolute;top:230px;left:750px;font-size:40px;font-weight:bold;color:#ffcc00;text-shadow:2px 2px 0 #000;animation:bounce .6s infinite alternate;pointer-events:none;z-index:5;text-align:center;font-family:sans-serif}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+#ui{position:absolute;bottom:20px;left:20px;background:rgba(0,0,0,.8);color:#fff;padding:15px 25px;border-radius:8px;font-family:sans-serif;font-size:16px;line-height:1.6;border:2px solid #ffcc00;z-index:20}
+.highlight{color:#ffcc00;font-weight:bold}
+#inventory{display:none;position:absolute;top:20px;right:20px;width:180px;background:rgba(0,0,0,.85);border:3px solid #ffcc00;border-radius:10px;padding:10px;color:#fff;font-family:sans-serif;z-index:90}
+#inventory h4{margin:0 0 10px;font-size:14px;text-align:center;border-bottom:1px solid #ffcc00;padding-bottom:5px;color:#ffcc00}
+.inv-slot{width:100%;height:60px;background:rgba(255,255,255,.1);border:2px dashed #666;border-radius:6px;display:flex;justify-content:center;align-items:center;font-size:12px;color:#aaa;cursor:pointer;transition:.2s}
+.inv-slot.active{border:2px solid #00a2ff;background:rgba(0,162,255,.2);color:#fff;font-weight:bold}
+.inv-slot.active:hover{background:rgba(0,162,255,.4);transform:scale(1.03)}
+#letter-modal,#bus-modal,#shop-modal{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border-radius:12px;padding:30px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5);font-family:sans-serif;z-index:200}
+#letter-modal{width:350px;border:4px solid #ffcc00}#bus-modal{width:380px;border:4px solid #00a2ff}#shop-modal{width:380px;border:5px solid #00a2ff}
+#shop-modal h3{margin:0 0 10px;font-size:22px;color:#222}
+.ticket-preview{width:160px;height:80px;background:#fff8d6 url('티켓.PNG') center/cover;border:2px dashed #ffcc00;margin:15px auto;display:flex;justify-content:center;align-items:center;font-weight:bold;color:#d48800;font-size:14px;border-radius:4px;text-shadow:1px 1px 2px #fff}
+.buy-btn{background:#00a2ff;color:#fff;border:2px solid #0077bd;border-radius:8px;padding:12px 35px;font-size:18px;font-weight:bold;cursor:pointer}
+#letter-modal h3,#bus-modal h3{margin:0 0 25px;font-size:20px;color:#333}
+.modal-btn{background:#ffcc00;color:#333;border:2px solid #333;border-radius:6px;padding:10px 25px;font-size:16px;font-weight:bold;margin:0 10px;cursor:pointer}
+#bus-modal .modal-btn{background:#00a2ff;color:#fff}
+#story-layer{display:none;position:absolute;top:0;left:0;width:1024px;height:768px;background:rgba(0,0,0,.4);z-index:150}
+#story-cat-image{position:absolute;top:120px;left:50%;transform:translateX(-50%);width:380px;height:360px;background:url('정면.png') center/contain no-repeat;image-rendering:pixelated}
+#dialogue-box{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);width:900px;height:180px;background:rgba(255,255,255,.95);border:5px solid #ffcc00;border-radius:15px;box-shadow:0 8px 20px rgba(0,0,0,.3);padding:25px 40px;box-sizing:border-box;font-family:'Malgun Gothic',sans-serif;text-align:left}
+#dialogue-text{font-size:24px;font-weight:bold;color:#222;line-height:1.5;margin:0}
+#dialogue-hint{position:absolute;bottom:15px;right:25px;font-size:14px;color:#666;animation:flash .5s infinite alternate}
+#final-choice-zone,#step2-choice-zone,#concert-choice-zone{display:none;margin-top:15px;text-align:center}
+.choice-btn{background:#fff;color:#222;border:3px solid #ffcc00;border-radius:8px;padding:8px 20px;font-size:18px;font-weight:bold;margin:0 15px;cursor:pointer;box-shadow:0 4px 6px rgba(0,0,0,.1);transition:.2s}
+.choice-btn:hover{background:#ffcc00;transform:scale(1.05)}
+@keyframes flash{from{opacity:.3}to{opacity:1}}
+#concert-crowd{display:none;position:absolute;top:0;left:0;width:1024px;height:768px;pointer-events:none;z-index:7}
+.crowd-cat{position:absolute;width:76px;height:76px;background-size:contain;background-repeat:no-repeat;background-position:center;image-rendering:pixelated}
+#game-screen.crowd-live .crowd-cat{animation:crowdJump .68s infinite cubic-bezier(.2,1.25,.4,1)}
+#game-screen.crowd-live .crowd-cat:nth-child(2n){animation-delay:.16s}
+#game-screen.crowd-live .crowd-cat:nth-child(3n){animation-delay:.32s}
+@keyframes crowdJump{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-22px) scale(.96,1.08)}70%{transform:translateY(-5px) scale(1.04,.96)}}
+#concert-light-layer{display:none;position:absolute;top:0;left:0;width:1024px;height:768px;pointer-events:none;opacity:0;transition:opacity 1s ease;z-index:6;mix-blend-mode:screen}
+.light-beam{position:absolute;top:-30px;width:210px;height:650px;clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);opacity:.5;transform-origin:top center;filter:blur(1.5px);animation:concertLightMove 2.4s infinite alternate ease-in-out}
+#game-screen.concert-live .light-beam{opacity:.75;filter:blur(.7px) saturate(1.3)}
+.light-red{left:130px;background:linear-gradient(to bottom,rgba(255,50,65,.72),rgba(255,50,65,0))}
+.light-yellow{left:315px;background:linear-gradient(to bottom,rgba(255,230,70,.68),rgba(255,230,70,0));animation-delay:.35s}
+.light-blue{left:525px;background:linear-gradient(to bottom,rgba(60,150,255,.7),rgba(60,150,255,0));animation-delay:.7s}
+.light-white{left:730px;background:linear-gradient(to bottom,rgba(255,255,255,.62),rgba(255,255,255,0));animation-delay:1s}
+@keyframes concertLightMove{from{transform:rotate(-18deg) translateX(-18px)}to{transform:rotate(18deg) translateX(18px)}}
+#concert-dim-overlay{display:none;position:absolute;inset:0;background:rgba(0,0,0,.62);opacity:0;transition:opacity 1.2s ease;z-index:5;pointer-events:none}
+#stage-spotlight{display:none;position:absolute;left:230px;top:0;width:560px;height:390px;background:radial-gradient(ellipse at center,rgba(255,246,180,.42),rgba(255,246,180,.14) 45%,rgba(255,246,180,0) 72%);opacity:0;z-index:8;pointer-events:none;transition:opacity 1s ease;mix-blend-mode:screen}
+#stage-spotlight.show{opacity:1;animation:stagePulse 1.2s infinite alternate ease-in-out}
+@keyframes stagePulse{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+#spyair-cat{display:none;position:absolute;left:50%;top:350px;width:330px;height:280px;transform:translateX(-50%) scale(.72);background:url('스파이에어CAT.png') center/contain no-repeat;image-rendering:pixelated;opacity:0;z-index:9;pointer-events:none;filter:drop-shadow(0 0 0 transparent)}
+#spyair-cat.show{top:135px;opacity:1;animation:spyairEntrance 1.45s cubic-bezier(.16,1.35,.32,1) forwards;filter:drop-shadow(0 0 18px rgba(255,230,120,.8))}
+#spyair-cat.performing{animation:spyairPerform .55s infinite alternate ease-in-out;filter:drop-shadow(0 0 22px rgba(255,230,80,.9))}
+@keyframes spyairEntrance{0%{opacity:0;transform:translateX(-50%) translateY(120px) scale(.55)}55%{opacity:1;transform:translateX(-50%) translateY(-14px) scale(1.1)}75%{transform:translateX(-50%) translateY(6px) scale(.98)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes spyairPerform{from{transform:translateX(-50%) translateY(0) rotate(-1deg) scale(1)}to{transform:translateX(-50%) translateY(-8px) rotate(1deg) scale(1.03)}}
+#gift-item{display:none;position:absolute;left:50%;top:105px;width:360px;height:330px;transform:translateX(-50%) scale(.45);background:url('선물.png') center/contain no-repeat;image-rendering:pixelated;opacity:0;z-index:170;pointer-events:none}
+#gift-item.show{animation:giftPop 1s cubic-bezier(.18,1.45,.35,1) forwards}
+@keyframes giftPop{0%{opacity:0;transform:translateX(-50%) translateY(60px) scale(.35) rotate(-8deg)}65%{opacity:1;transform:translateX(-50%) translateY(-10px) scale(1.08) rotate(3deg)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1) rotate(0)}}
+#music-player{position:absolute;width:1px;height:1px;left:-9999px;top:-9999px;overflow:hidden}
+#fade-screen{display:none;position:absolute;top:0;left:0;width:1024px;height:768px;background:#000;z-index:300;opacity:0;transition:opacity .8s ease-in-out;pointer-events:none;justify-content:center;align-items:center;color:#fff;font-family:sans-serif;font-size:32px;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="game-screen">
+    <div id="guide-arrow"><span id="arrow-label" style="font-size:14px;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:4px;">POST</span><br>▼</div>
+    <div id="npc-gray-cat"></div>
+
+    <div id="inventory"><h4>🎒 소지품 가방</h4><div id="slot-1" class="inv-slot" onclick="useTicketFromInventory()">비어 있음</div></div>
+
+    <div id="letter-modal"><h3>✉️ 편지를 확인하겠습니까?</h3><button class="modal-btn" onclick="startStory()">오케이</button><button class="modal-btn" onclick="startStory()">냥!</button></div>
+    <div id="bus-modal"><h3>🚌 콘서트 버스가 도착했다냥!</h3><p style="font-size:15px;color:#555;margin-bottom:20px;">이제 버스에 탑승해볼까냥?</p><button class="modal-btn" onclick="boardBus()">[스페이스바] 탑승하기</button></div>
+    <div id="shop-modal"><h3>🎫 티켓 발권 시스템</h3><p style="color:#666;margin:0;">SPYAIR 콘서트 현장 티켓</p><div class="ticket-preview"></div><button class="buy-btn" onclick="acquireTicket()">구입하기</button></div>
+
+    <div id="story-layer">
+        <div id="story-cat-image"></div>
+        <div id="gift-item"></div>
+        <div id="dialogue-box">
+            <p id="dialogue-text">여기에 대사가 들어갑니다.</p>
+            <div id="final-choice-zone"><button class="choice-btn" onclick="endStory('dang')">당빠지예!</button><button class="choice-btn" onclick="endStory('jja')">귀여우니깐,도와준다ㅉ</button></div>
+            <div id="step2-choice-zone"><button class="choice-btn" onclick="openTicketShop()">그렇다냥</button><button class="choice-btn" onclick="openTicketShop()">제발사게해주세요냥냥냥ㅠㅠㅠㅠ 스에티켓을 원한다냥</button></div>
+            <div id="concert-choice-zone"><button class="choice-btn" onclick="startConcertPerformance()">사랑한다냥!!!♥♥♥♥♥♥♥♥</button><button class="choice-btn" onclick="startConcertPerformance()">당욘하지냥!!@@!!!!!</button></div>
+            <div id="dialogue-hint">스페이스바[Space]를 누르라냥 ▶</div>
+        </div>
+    </div>
+
+    <div id="ui">🐾 <strong>조작 방법:</strong> 키보드 방향키 (◀ ▲ ▼ ▶)<br><span id="mission-text">📬 우체국 근처로 가서 <span class="highlight">[스페이스바]</span>를 누르라냥!</span></div>
+
+    <div id="concert-dim-overlay"></div>
+    <div id="stage-spotlight"></div>
+
+    <div id="concert-light-layer">
+        <div class="light-beam light-red"></div><div class="light-beam light-yellow"></div><div class="light-beam light-blue"></div><div class="light-beam light-white"></div>
+    </div>
+
+    <div id="concert-crowd">
+        <div class="crowd-cat" style="background-image:url('고양이1.png');left:80px;top:500px;"></div>
+        <div class="crowd-cat" style="background-image:url('고양이2.png');left:165px;top:560px;"></div>
+        <div class="crowd-cat" style="background-image:url('고양이3.png');left:250px;top:505px;"></div>
+        <div class="crowd-cat" style="background-image:url('고양이1.png');left:335px;top:575px;"></div>
+        <div class="crowd-cat" style="background-image:url('고양이2.png');left:430px;top:510px;"></div>
+        <div class="crowd-cat" style="background-image:url('고양이3.png');left:535px;top:565px;"></div>
+        <div class="crowd-cat" style="background-image:url('고양이1.png');left:635px;top:500px;"></div>
+        <div class="crowd-cat" style="background-image:url('고양이2.png');left:735px;top:560px;"></div>
+        <div class="crowd-cat" style="background-image:url('고양이3.png');left:835px;top:510px;"></div>
+        <div class="crowd-cat" style="background-image:url('고양이1.png');left:135px;top:665px;"></div>
+        <div class="crowd-cat" style="background-image:url('고양이2.png');left:330px;top:675px;"></div>
+        <div class="crowd-cat" style="background-image:url('고양이3.png');left:520px;top:670px;"></div>
+        <div class="crowd-cat" style="background-image:url('고양이1.png');left:705px;top:675px;"></div>
+        <div class="crowd-cat" style="background-image:url('고양이2.png');left:875px;top:665px;"></div>
+    </div>
+
+    <div id="spyair-cat"></div>
+    <div id="cat"></div>
+    <div id="bus"></div>
+    <div id="music-player"></div>
+    <div id="fade-screen">스텝 2 : 매표소 도착</div>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+let currentStep='STEP1';
+const gameScreen=document.getElementById('game-screen'),cat=document.getElementById('cat'),bus=document.getElementById('bus'),guideArrow=document.getElementById('guide-arrow'),arrowLabel=document.getElementById('arrow-label'),missionText=document.getElementById('mission-text'),letterModal=document.getElementById('letter-modal'),busModal=document.getElementById('bus-modal'),shopModal=document.getElementById('shop-modal'),storyLayer=document.getElementById('story-layer'),storyCatImage=document.getElementById('story-cat-image'),giftItem=document.getElementById('gift-item'),dialogueText=document.getElementById('dialogue-text'),dialogueHint=document.getElementById('dialogue-hint'),finalChoiceZone=document.getElementById('final-choice-zone'),step2ChoiceZone=document.getElementById('step2-choice-zone'),concertChoiceZone=document.getElementById('concert-choice-zone'),fadeScreen=document.getElementById('fade-screen'),npcGrayCat=document.getElementById('npc-gray-cat'),inventory=document.getElementById('inventory'),slot1=document.getElementById('slot-1'),concertCrowd=document.getElementById('concert-crowd'),concertLightLayer=document.getElementById('concert-light-layer'),spyairCat=document.getElementById('spyair-cat'),concertDimOverlay=document.getElementById('concert-dim-overlay'),stageSpotlight=document.getElementById('stage-spotlight');
+
+const sprites={front:['url("정면.png")','url("정면 움직임.png")','url("정면움직임2.png")'],back:['url("뒤.png")','url("뒤움직임1.png")','url("뒤움직임2.png")'],left:['url("좌.png")','url("좌움직임1.png")','url("좌움직임2.png")'],right:['url("우.png")','url("우 움직임1.png")','url("우 움직임2.png")']};
+
+let catOffset=75,catX=512,catY=620,speed=5,currentDir='front',animFrame=0,animTimer=0,isModalOpen=false,isStoryActive=false,storyStep=0,busState='none',busX=1024,busTargetX=352,hasTicket=false,isShopOpen=false,isDoorInteractionReady=false,isJumping=false;
+let concertLightTimer=null,spyairCatTimer=null,concertDimTimer=null,performanceEndTimer=null,concertDialogueStep=0,concertDialogueActive=false,stageFrontTimerStarted=false,spyairRevealed=false,musicPlayer=null,youtubeReady=false,endingDialogueStep=0,endingShown=false;
+const keys={ArrowUp:false,ArrowDown:false,ArrowLeft:false,ArrowRight:false};
+
+function onYouTubeIframeAPIReady(){youtubeReady=true}
+function renderCat(){cat.style.left=(catX-catOffset)+'px';cat.style.top=(catY-catOffset)+'px'} renderCat();
+
+window.addEventListener('keydown',e=>{
+    if(isShopOpen)return;
+
+    if(currentStep==='STEP1'){
+        if(busState==='waiting'&&e.code==='Space'){e.preventDefault();boardBus();return}
+        if(isStoryActive&&e.code==='Space'){e.preventDefault();if(storyStep<4)nextDialogue();return}
+        if(!isModalOpen&&!isStoryActive&&busState==='none'&&e.code==='Space'){
+            if(catX>=670&&catX<=830&&catY>=480&&catY<=550){e.preventDefault();isModalOpen=true;letterModal.style.display='block';for(let k in keys)keys[k]=false}
+            return;
+        }
+    }else if(currentStep==='STEP2'){
+        if(isStoryActive)return;
+        if(e.code==='Space'){
+            e.preventDefault();
+            if(!hasTicket&&catX>=400&&catX<=600&&catY>=440&&catY<=540){startStep2Dialogue();return}
+            if(hasTicket&&catX>=810&&catX<=950&&catY>=440&&catY<=550){triggerDoorPrompt();return}
+        }
+    }else if(currentStep==='STEP3'){
+        if(isStoryActive&&concertDialogueActive&&e.code==='Space'){e.preventDefault();nextConcertDialogue();return}
+        if(isStoryActive&&endingDialogueStep>0&&e.code==='Space'){e.preventDefault();nextEndingDialogue();return}
+        if(e.code==='Space'){e.preventDefault();jumpCat();return}
+    }
+
+    if(!isModalOpen&&!isStoryActive&&busState!=='entering'&&busState!=='exiting'&&e.key in keys){keys[e.key]=true;e.preventDefault()}
+});
+
+window.addEventListener('keyup',e=>{
+    if(e.key in keys)keys[e.key]=false;
+    if(!keys.ArrowUp&&!keys.ArrowDown&&!keys.ArrowLeft&&!keys.ArrowRight){animFrame=0;if(!isStoryActive)cat.style.backgroundImage=sprites[currentDir][0]}
+});
+
+function jumpCat(){if(isJumping)return;isJumping=true;cat.classList.add('jumping');setTimeout(()=>cat.classList.remove('jumping'),580);setTimeout(()=>isJumping=false,620)}
+function startStory(){isModalOpen=false;letterModal.style.display='none';isStoryActive=true;storyLayer.style.display='block';finalChoiceZone.style.display='none';concertChoiceZone.style.display='none';giftItem.style.display='none';giftItem.classList.remove('show');dialogueHint.style.display='block';storyStep=1;dialogueText.innerText='🐱 너 콘서트에 가본적이 있냥?'}
+function nextDialogue(){if(storyStep===1){storyStep=2;dialogueText.innerText='🔥 이번에 내가 SPYAIR콘서트에 가게되었다냥!!!!!!!!!!!!!!!!!!'}else if(storyStep===2){storyStep=3;dialogueText.innerText='💬 그래서 말이다냥........'}else if(storyStep===3){storyStep=4;dialogueText.innerText='🥺 콘서트에 가는 것 좀 도와주면 안되나냥....?';dialogueHint.style.display='none';finalChoiceZone.style.display='block'}}
+function endStory(answerType){isStoryActive=false;storyLayer.style.display='none';storyStep=0;if(answerType==='dang')alert('🤟 역시 주인님이다냥! 당빠지예!! 같이 가자냥!');else alert('🐈 흥, 귀여우니까 도와준다니 고맙다냥ㅉ! 감동했다냥!');cat.style.backgroundImage=sprites[currentDir][0];triggerBusArrival()}
+function triggerBusArrival(){busState='entering';bus.style.display='block';missionText.innerHTML="🚌 <span class='highlight'>오라라이!</span> 저기 콘서트 버스가 들어온다냥!!"}
+function boardBus(){busModal.style.display='none';cat.style.display='none';busState='exiting';missionText.innerHTML='💨 버스가 콘서트장으로 출발한다냥!! 빠이빠이!!'}
+
+function switchToStep2(){
+    fadeScreen.innerText='스텝 2 : 매표소 도착';fadeScreen.style.display='flex';setTimeout(()=>fadeScreen.style.opacity='1',50);
+    setTimeout(()=>{
+        currentStep='STEP2';gameScreen.style.backgroundImage="url('TICKET.PNG')";gameScreen.classList.remove('step3-concert','concert-live','crowd-live');
+        cat.classList.remove('step3-small');catOffset=75;concertCrowd.style.display='none';concertLightLayer.style.display='none';concertLightLayer.style.opacity='0';
+        spyairCat.style.display='none';spyairCat.classList.remove('show','performing');concertDimOverlay.style.display='none';stageSpotlight.style.display='none';stageSpotlight.classList.remove('show');giftItem.style.display='none';giftItem.classList.remove('show');
+        clearTimeout(spyairCatTimer);clearTimeout(concertDimTimer);clearTimeout(performanceEndTimer);
+        npcGrayCat.style.display='block';inventory.style.display='block';guideArrow.style.left='512px';guideArrow.style.top='210px';guideArrow.style.display='block';arrowLabel.innerText='TICKET';
+        catX=512;catY=620;currentDir='front';cat.style.backgroundImage=sprites.front[0];cat.style.display='block';renderCat();
+        busX=352;bus.style.left=busX+'px';bus.style.display='block';busState='exiting';
+        missionText.innerHTML='🚌 버스에서 내렸다냥! 매표소의 회색고양이에게 가서 [스페이스바]를 누르라냥!';
+        fadeScreen.style.opacity='0';setTimeout(()=>fadeScreen.style.display='none',800);
+    },1200);
+}
+
+function switchToStep3(){
+    fadeScreen.innerText='스텝 3 : 콘서트장 입장';fadeScreen.style.display='flex';setTimeout(()=>fadeScreen.style.opacity='1',50);
+    setTimeout(()=>{
+        currentStep='STEP3';gameScreen.style.backgroundImage="url('CONCERT.png')";gameScreen.classList.add('step3-concert');
+        npcGrayCat.style.display='none';inventory.style.display='none';guideArrow.style.display='none';bus.style.display='none';storyLayer.style.display='none';shopModal.style.display='none';
+        concertCrowd.style.display='block';concertLightLayer.style.display='none';concertLightLayer.style.opacity='0';
+        spyairCat.style.display='block';spyairCat.classList.remove('show','performing');
+        concertDimOverlay.style.display='none';concertDimOverlay.style.opacity='0';stageSpotlight.style.display='none';stageSpotlight.classList.remove('show');giftItem.style.display='none';giftItem.classList.remove('show');
+        isModalOpen=false;isStoryActive=false;isShopOpen=false;isDoorInteractionReady=false;busState='done';stageFrontTimerStarted=false;spyairRevealed=false;concertDialogueActive=false;endingDialogueStep=0;endingShown=false;
+        clearTimeout(performanceEndTimer);
+        for(let k in keys)keys[k]=false;
+        catOffset=55;cat.classList.add('step3-small');catX=512;catY=690;currentDir='back';cat.style.backgroundImage=sprites.back[0];cat.style.display='block';renderCat();
+        missionText.innerHTML="🎤 <span class='highlight'>무대 앞까지 이동하라냥!</span> 스페이스바로 점프할 수 있다냥!";
+        clearTimeout(concertLightTimer);concertLightTimer=setTimeout(()=>{if(currentStep==='STEP3'){concertLightLayer.style.display='block';setTimeout(()=>concertLightLayer.style.opacity='1',50)}},2500);
+        fadeScreen.style.opacity='0';setTimeout(()=>fadeScreen.style.display='none',800);
+    },1200);
+}
+
+function scheduleSpyairEntrance(){
+    if(stageFrontTimerStarted||spyairRevealed)return;
+    stageFrontTimerStarted=true;
+    missionText.innerHTML="🎤 <span class='highlight'>무대 앞 도착!</span> 잠시 후 공연이 시작된다냥!";
+    clearTimeout(concertDimTimer);clearTimeout(spyairCatTimer);
+    concertDimTimer=setTimeout(()=>{
+        if(currentStep==='STEP3'&&!spyairRevealed){
+            concertDimOverlay.style.display='block';
+            setTimeout(()=>concertDimOverlay.style.opacity='1',50);
+            missionText.innerHTML='🌙 공연장이 어두워진다냥...!';
+        }
+    },5000);
+    spyairCatTimer=setTimeout(revealSpyairCat,8000);
+}
+
+function revealSpyairCat(){
+    if(currentStep!=='STEP3')return;
+    spyairRevealed=true;
+    gameScreen.classList.add('concert-live','crowd-live');
+    concertLightLayer.style.display='block';concertLightLayer.style.opacity='1';
+    stageSpotlight.style.display='block';setTimeout(()=>stageSpotlight.classList.add('show'),50);
+    concertDimOverlay.style.opacity='.42';
+    spyairCat.classList.add('show');
+    missionText.innerHTML='🔥 SPYAIR가 무대 위로 등장했다냥!!!';
+    setTimeout(openConcertDialogue,1500);
+}
+
+function openConcertDialogue(){
+    isStoryActive=true;concertDialogueActive=true;concertDialogueStep=1;
+    storyCatImage.style.backgroundImage="url('스파이에어CAT.png')";
+    giftItem.style.display='none';giftItem.classList.remove('show');
+    storyLayer.style.display='block';finalChoiceZone.style.display='none';step2ChoiceZone.style.display='none';concertChoiceZone.style.display='none';dialogueHint.style.display='block';
+    dialogueText.innerText='안녕하세요!! SPYAIR입니다!!!';
+}
+
+function nextConcertDialogue(){
+    if(concertDialogueStep===1){
+        concertDialogueStep=2;
+        dialogueText.innerText='오늘 저희 공연 신나게 즐겨주실거죠??';
+        dialogueHint.style.display='none';
+        concertChoiceZone.style.display='block';
+    }
+}
+
+function startConcertPerformance(){
+    concertDialogueActive=false;
+    isStoryActive=false;
+    storyLayer.style.display='none';
+    concertChoiceZone.style.display='none';
+
+    spyairCat.classList.add('performing');
+    gameScreen.classList.add('concert-live','crowd-live');
+
+    missionText.innerHTML='🎸 공연 시작이다냥!!! 마음껏 뛰어보라냥!';
+    playConcertMusic();
+
+    clearTimeout(performanceEndTimer);
+    performanceEndTimer=setTimeout(()=>{
+        showEndingDialogue();
+    },180000);
+}
+
+function playConcertMusic(){
+    missionText.innerHTML="🎵 노래를 준비 중이다냥...";
+
+    if(youtubeReady&&window.YT&&YT.Player){
+        if(musicPlayer&&musicPlayer.destroy)musicPlayer.destroy();
+
+        musicPlayer=new YT.Player('music-player',{
+            height:'1',
+            width:'1',
+            videoId:'gqsMJ1wezOY',
+            playerVars:{autoplay:1,controls:0,rel:0},
+            events:{
+                onReady:e=>{e.target.playVideo()},
+                onStateChange:e=>{
+                    if(e.data===YT.PlayerState.PLAYING){
+                        missionText.innerHTML="🎵 SPYAIR - Some Like It Hot!! 재생 중이다냥!";
+                    }
+                },
+                onError:()=>{
+                    missionText.innerHTML="⚠️ 유튜브 노래 재생이 막혔다냥. 대신 공연 연출은 계속 진행한다냥!";
+                }
+            }
+        });
+    }else{
+        document.getElementById('music-player').innerHTML='<iframe width="1" height="1" src="https://www.youtube.com/embed/gqsMJ1wezOY?autoplay=1&controls=0" allow="autoplay; encrypted-media"></iframe>';
+        missionText.innerHTML="🎵 유튜브 노래 iframe을 실행했다냥!";
+    }
+}
+
+function showEndingDialogue(){
+    if(currentStep!=='STEP3'||endingShown)return;
+    endingShown=true;
+    clearTimeout(performanceEndTimer);
+
+    if(musicPlayer&&musicPlayer.stopVideo){
+        musicPlayer.stopVideo();
+    }
+
+    gameScreen.classList.remove('concert-live');
+    spyairCat.classList.remove('performing');
+
+    endingDialogueStep=1;
+    isStoryActive=true;
+    concertDialogueActive=false;
+
+    storyCatImage.style.backgroundImage="url('정면.png')";
+    giftItem.style.display='none';
+    giftItem.classList.remove('show');
+    storyLayer.style.display='block';
+    finalChoiceZone.style.display='none';
+    step2ChoiceZone.style.display='none';
+    concertChoiceZone.style.display='none';
+    dialogueHint.style.display='block';
+
+    dialogueText.innerText='오늘 날 도와줘서 고맙다냥♥';
+    missionText.innerHTML='✨ 공연이 끝났다냥!';
+}
+
+function nextEndingDialogue(){
+    if(endingDialogueStep===1){
+        endingDialogueStep=2;
+        dialogueText.innerText='그런 널 위해 답례를 준비했다냥!';
+        dialogueHint.style.display='block';
+    }else if(endingDialogueStep===2){
+        endingDialogueStep=3;
+        storyCatImage.style.backgroundImage='none';
+        giftItem.style.display='block';
+        giftItem.classList.add('show');
+        dialogueText.innerText='내최애 이케인형과 앨범이야! 소중하게 여겨주라냥!♡';
+        dialogueHint.style.display='block';
+    }else if(endingDialogueStep===3){
+        endingDialogueStep=4;
+        giftItem.style.display='none';
+        giftItem.classList.remove('show');
+        storyCatImage.style.backgroundImage="url('정면.png')";
+        dialogueText.innerText='그럼 담에보자구냥!';
+        dialogueHint.style.display='block';
+    }else if(endingDialogueStep===4){
+        endingDialogueStep=0;
+        isStoryActive=false;
+        storyLayer.style.display='none';
+        giftItem.style.display='none';
+        giftItem.classList.remove('show');
+        missionText.innerHTML="🌟 <span class='highlight'>엔딩!</span> 콘서트도 선물도 완벽했다냥!";
+    }
+}
+
+function startStep2Dialogue(){isStoryActive=true;storyCatImage.style.backgroundImage="url('표사장.PNG')";storyLayer.style.display='block';dialogueHint.style.display='none';finalChoiceZone.style.display='none';concertChoiceZone.style.display='none';step2ChoiceZone.style.display='block';dialogueText.innerText='🐱 회색고양이: 표 사러왔니?';for(let k in keys)keys[k]=false}
+function openTicketShop(){step2ChoiceZone.style.display='none';storyLayer.style.display='none';isStoryActive=false;isShopOpen=true;shopModal.style.display='block'}
+function acquireTicket(){isShopOpen=false;shopModal.style.display='none';hasTicket=true;slot1.innerText='🎫 콘서트 티켓';slot1.classList.add('active');alert('🎫 티켓을 획득했다냥! 인벤토리에 보관되었다냥!');guideArrow.style.left='880px';guideArrow.style.top='210px';guideArrow.style.display='block';arrowLabel.innerText='DOOR';missionText.innerHTML="🚪 오른쪽 <span class='highlight'>갈색 문</span> 근처로 가서 [스페이스바]를 눌러 티켓을 제출하라냥!"}
+function triggerDoorPrompt(){isDoorInteractionReady=true;missionText.innerHTML="⚠️ <span class='highlight'>우측 가방(소지품 가방)에서 티켓을 클릭</span>하여 제출하라냥!"}
+function useTicketFromInventory(){if(hasTicket&&isDoorInteractionReady){hasTicket=false;isDoorInteractionReady=false;slot1.innerText='비어 있음';slot1.classList.remove('active');alert('🚪 티켓 제출 성공! 문이 열렸다냥! 콘서트장 안으로 진입한다냥!');switchToStep3()}else if(hasTicket&&!isDoorInteractionReady){alert('🐈 아직 문 앞에 도착하지 않았다냥! 갈색 문 앞으로 먼저 가라냥!')}}
+
+function checkZoneGuide(){
+    if(isModalOpen||isStoryActive||isShopOpen||busState==='entering'||busState==='exiting')return;
+    if(currentStep==='STEP1'){
+        if(busState==='none'){
+            if(catX>=670&&catX<=830&&catY>=480&&catY<=550)missionText.innerHTML="🎉 <span class='highlight'>우체국 정면에 섰다냥!</span> [스페이스바]를 눌러 편지를 읽으라냥!";
+            else missionText.innerHTML="📬 노란 화살표가 가리키는 <span class='highlight'>우체국 근처</span>로 고양이를 이동시키라냥!";
+        }
+    }else if(currentStep==='STEP2'){
+        if(!hasTicket){
+            if(catX>=400&&catX<=600&&catY>=440&&catY<=540)missionText.innerHTML="🎉 <span class='highlight'>회색고양이 정면이다냥!</span> [스페이스바]를 눌러 말을 걸으라냥!";
+            else missionText.innerHTML="🐱 노란 화살표가 가리키는 <span class='highlight'>회색고양이</span>에게 가서 표를 구매하라냥!";
+        }else if(!isDoorInteractionReady){
+            if(catX>=810&&catX<=950&&catY>=440&&catY<=550)missionText.innerHTML="🎉 <span class='highlight'>갈색 문 앞에 섰다냥!</span> [스페이스바]를 눌러 확인하라냥!";
+            else missionText.innerHTML="🚪 티켓을 가졌으니 우측 <span class='highlight'>갈색 문</span> 앞으로 이동하라냥!";
+        }
+    }else if(currentStep==='STEP3'&&!stageFrontTimerStarted){
+        missionText.innerHTML="🎤 <span class='highlight'>무대 앞까지 이동하라냥!</span> 스페이스바로 점프할 수 있다냥!";
+    }
+}
+
+function gameLoop(){
+    if(!isModalOpen&&!isStoryActive&&!isShopOpen&&busState!=='entering'&&busState!=='exiting'){
+        let dx=0,dy=0;
+        if(keys.ArrowUp){dy-=speed;currentDir='back'} if(keys.ArrowDown){dy+=speed;currentDir='front'} if(keys.ArrowLeft){dx-=speed;currentDir='left'} if(keys.ArrowRight){dx+=speed;currentDir='right'}
+        if(dx!==0||dy!==0){
+            let nextX=catX+dx,nextY=catY+dy;
+            if(nextX<catOffset)nextX=catOffset;if(nextX>1024-catOffset)nextX=1024-catOffset;if(nextY>768-catOffset)nextY=768-catOffset;
+            let minY=480;if(currentStep==='STEP2')minY=450;if(currentStep==='STEP3')minY=455;
+            if(nextY<minY)nextY=minY;
+            catX=nextX;catY=nextY;renderCat();
+            animTimer++;if(animTimer%8===0){animFrame=(animFrame%2)+1;cat.style.backgroundImage=sprites[currentDir][animFrame]}
+        }
+    }
+
+    if(currentStep==='STEP3'&&catY<=470)scheduleSpyairEntrance();
+
+    if(busState==='entering'){
+        busX-=8;if(busX<=busTargetX){busX=busTargetX;busState='waiting';busModal.style.display='block';missionText.innerHTML="🚌 버스 정차 완료! <span class='highlight'>[스페이스바]</span>를 눌러 버스에 탑승하라냥!"}bus.style.left=busX+'px';
+    }else if(busState==='exiting'){
+        busX-=10;if(busX<=-320){busState='done';bus.style.display='none';if(currentStep==='STEP1')switchToStep2()}bus.style.left=busX+'px';
+    }
+
+    checkZoneGuide();
+    requestAnimationFrame(gameLoop);
+}
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
